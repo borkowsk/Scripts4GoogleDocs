@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+  <body style="font-family: Arial, sans-serif; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+    <div id="status">Gotowe.</div>
+    <div id="autoStatus" style="font-size: 12px; color: #555;">Sprawdzam status...</div>
+    <button onclick="run('numberAllParagraphs')">Numeruj cały dokument</button>
+    <button onclick="run('removeNumbersFromAll')">Usuń numery</button>
+    <button id="toggleAutoBtn" onclick="toggleAuto()">Przełącz auto-renumerację</button>
+    <script>
+      let autoEnabled = false;
+
+      function refreshAutoStatus() {
+        google.script.run.withSuccessHandler((enabled) => {
+          autoEnabled = !!enabled;
+          document.getElementById('autoStatus').textContent =
+            'Automatyczna renumeracja: ' + (autoEnabled ? 'WŁĄCZONA (co 1 min)' : 'WYŁĄCZONA');
+          document.getElementById('toggleAutoBtn').textContent =
+            autoEnabled ? 'Wyłącz auto-renumerację' : 'Włącz auto-renumerację';
+        }).isAutoRenumberEnabled();
+      }
+
+      function setBusy(busy, msg) {
+        document.querySelectorAll('button').forEach(b => b.disabled = busy);
+        document.getElementById('status').textContent = msg;
+      }
+
+      function run(fnName) {
+        setBusy(true, 'Pracuję...');
+        google.script.run
+          .withSuccessHandler(() => {
+            setBusy(false, 'Zrobione.');
+            refreshAutoStatus();
+          })
+          .withFailureHandler((err) => setBusy(false, 'Błąd: ' + err.message))[fnName]();
+      }
+
+      function toggleAuto() {
+        const targetFn = autoEnabled ? 'disableAutoRenumber' : 'enableAutoRenumber';
+        run(targetFn);
+      }
+
+      refreshAutoStatus();
+    </script>
+  </body>
+</html>
+
